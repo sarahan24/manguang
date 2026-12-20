@@ -1,0 +1,51 @@
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .player-row {
+    grid-template-columns: 1.3fr 0.6fr 0.6fr auto;
+  }
+  .player-row .hide-mobile {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  header {
+    padding: 0 12px;
+    height: auto;
+    display: block;
+  }
+  .brand {
+    padding: 12px 4px 0;
+  }
+  nav button {
+    padding: 13px 9px;
+    font-size: 12px;
+  }
+  .wrap {
+    padding: 0 12px;
+    margin: 18px auto;
+  }
+  .page-head {
+    align-items: start;
+    flex-direction: column;
+  }
+  .player-row {
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+  }
+  .player-row .hide-mobile {
+    display: none;
+  }
+  .two-col,
+  .form-grid,
+  .team-columns {
+    grid-template-columns: 1fr;
+  }
+  .metric-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
