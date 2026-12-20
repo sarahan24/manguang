@@ -1,12 +1,13 @@
 // 포지션별 점수와 티어 계산
 function ensureRoleData(p) {
+  if (p.subRole === p.role) p.subRole = "";
   p.roleData = p.roleData || {};
   [p.role, p.subRole].filter(Boolean).forEach((r, i) => {
     if (!p.roleData[r])
       p.roleData[r] = {
         metrics:
           i === 0
-            ? p.metrics || { lane: 5, fight: 5, pool: 5, macro: 5, vision: 5, comms: 5 }
+            ? structuredClone(p.metrics) || { lane: 5, fight: 5, pool: 5, macro: 5, vision: 5, comms: 5 }
             : { lane: 5, fight: 5, pool: 5, macro: 5, vision: 5, comms: 5 },
         champions: i === 0 ? p.champions || [] : [],
         style: i === 0 ? p.style || "밸런스형" : "밸런스형",

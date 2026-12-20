@@ -23,10 +23,12 @@ function autoBalance() {
     list.forEach((p, i) => (i % 2 ? a : b).push(p));
   } else {
     list.sort((x, y) => y.score - x.score);
+    const limit = Math.ceil(list.length / 2);
     list.forEach((p) => {
       let sa = a.reduce((s, x) => s + x.score, 0),
         sb = b.reduce((s, x) => s + x.score, 0);
-      (sa <= sb ? a : b).push(p);
+      if (b.length === limit || (a.length < limit && sa <= sb)) a.push(p);
+      else b.push(p);
     });
   }
   renderTeams(a, b);

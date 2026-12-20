@@ -1,4 +1,5 @@
 // 선수 평가, 티어 기준과 가중치 설정
+const tierOrder = ["S", "A", "B", "C"];
 function renderAdmin() {
   let sel = $("adminPlayer");
   let old = sel.value;
@@ -8,7 +9,7 @@ function renderAdmin() {
   if (players.some((p) => String(p.id) === old)) sel.value = old;
   else if (selectedId) sel.value = selectedId;
   loadAdminPlayer();
-  $("tierSettings").innerHTML = Object.keys(tiers)
+  $("tierSettings").innerHTML = tierOrder
     .map(
       (k) =>
         `<div class="field"><label>${k} 티어 최소 점수</label><input type="number" min="0" max="100" id="tier_${k}" value="${tiers[k]}"></div>`,
@@ -83,7 +84,7 @@ function saveEvaluation() {
 function saveTierSettings() {
   if (!requireAdmin()) return;
   let vals = {};
-  Object.keys(tiers).forEach(
+  tierOrder.forEach(
     (k) => (vals[k] = Math.max(0, Math.min(100, +$("tier_" + k).value || 0))),
   );
   if (!(vals.S > vals.A && vals.A > vals.B && vals.B > vals.C)) {
@@ -98,7 +99,7 @@ function saveTierSettings() {
 function saveWeights() {
   if (!requireAdmin()) return;
   let next = {};
-  Object.keys(weights).forEach((r) => {
+  for (const r of Object.keys(weights)) {
     next[r] = {};
     Object.keys(metricNames).forEach(
       (k) => (next[r][k] = Math.max(0, +$("w_" + r + "_" + k).value || 0)),
@@ -106,10 +107,10 @@ function saveWeights() {
     let sum = Object.values(next[r]).reduce((a, b) => a + b, 0);
     if (sum === 0) {
       alert(r + " 가중치 합계가 0입니다.");
-      throw Error("invalid weights");
+      return;
     }
     Object.keys(next[r]).forEach((k) => (next[r][k] = (next[r][k] / sum) * 100));
-  });
+  }
   weights = next;
   persist();
   renderAdmin();

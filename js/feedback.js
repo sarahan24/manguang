@@ -31,7 +31,7 @@ async function addFeedback(playerId) {
       text: body,
       date: new Date().toLocaleString("ko-KR"),
     });
-    $("feedbackText").value = "";
+    if (selectedId === playerId && $("feedbackText")?.value.trim() === body) $("feedbackText").value = "";
     alert("피드백을 등록했습니다.");
   } catch (e) {
     alert("피드백 등록 실패: " + e.message);

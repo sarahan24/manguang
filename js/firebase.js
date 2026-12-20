@@ -6,7 +6,7 @@ async function initializeCloud() {
   const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } = await import(
     "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
   );
-  const { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot } = await import(
+  const { getFirestore, doc, getDoc, getDocsFromServer, runTransaction, collection, addDoc, onSnapshot } = await import(
     "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"
   );
   const firebaseConfig = {
@@ -21,36 +21,71 @@ async function initializeCloud() {
   const app = initializeApp(firebaseConfig),
     auth = getAuth(app),
     db = getFirestore(app);
-  let admin = true,
-    feedbackUnsub = null,
-    saveQueue = Promise.resolve();
+  const adminUid = "pQ3vQw3LGeTJh8tlRzJ0J45Dmc43";
   const mainRef = doc(db, "appData", "main");
+  const feedbackRef = collection(db, "feedback");
+  let admin = false;
+  let revision;
+  let saveQueue = Promise.resolve();
+  let feedbackUnsub = null;
+  let generation = 0;
+
+  function version(snap) {
+    return snap.exists() ? snap.data().revision ?? snap.data().updatedAt ?? "legacy" : null;
+  }
+
+  async function saveMain(data, replacement) {
+    if (!admin || revision === undefined) throw Error("관리자 로그인과 데이터 로딩을 확인해 주세요.");
+    const session = generation;
+    const snapshot = JSON.parse(JSON.stringify(data));
+    const write = saveQueue.then(async () => {
+      const existing = replacement ? await getDocsFromServer(feedbackRef) : null;
+      const next = doc(collection(db, "appData")).id;
+      await runTransaction(db, async (tx) => {
+        const current = await tx.get(mainRef);
+        if (!admin || session !== generation || version(current) !== revision)
+          throw Error("데이터가 변경되었습니다. 새로고침 후 다시 시도해 주세요.");
+        if (existing) {
+          for (const item of existing.docs) tx.delete(item.ref);
+          for (const item of replacement) {
+            const { playerId, author, rating, text, date = "" } = item;
+            tx.set(doc(feedbackRef), { playerId, author, rating, text, date });
+          }
+        }
+        tx.set(mainRef, { ...snapshot, revision: next, updatedAt: new Date().toISOString() });
+      });
+      if (session === generation) revision = next;
+    });
+    saveQueue = write.catch(() => {});
+    return write;
+  }
+
   window.arenaCloud = {
     isAdmin: () => admin,
     login: async (email, password) => {
       const cred = await signInWithEmailAndPassword(auth, email, password);
+      if (cred.user.uid !== adminUid) {
+        await signOut(auth);
+        throw Error("관리자 계정이 아닙니다.");
+      }
       admin = true;
-      window.arenaSetAuthUI?.(admin, cred.user.email || "");
       return cred;
     },
     logout: () => signOut(auth),
-    saveMain: (data) => {
-      if (!admin) return Promise.reject(new Error("관리자 로그인이 필요합니다."));
-      const snapshot = JSON.parse(JSON.stringify(data));
-      saveQueue = saveQueue.then(() =>
-        setDoc(mainRef, { ...snapshot, updatedAt: new Date().toISOString() }),
-      );
-      return saveQueue;
-    },
+    saveMain,
     submitFeedback: async (data) => {
       await addDoc(collection(db, "feedback"), data);
     },
   };
   onAuthStateChanged(auth, async (user) => {
-    admin = !!user && true;
+    const session = ++generation;
+    revision = undefined;
+    admin = user?.uid === adminUid;
     window.arenaSetAuthUI?.(admin, user?.email || "");
     try {
       const snap = await getDoc(mainRef);
+      if (session !== generation) return;
+      revision = version(snap);
       if (snap.exists()) window.arenaApplyMainData?.(snap.data());
       else if (admin) {
         const local = window.arenaGetMainData?.();
@@ -60,7 +95,7 @@ async function initializeCloud() {
             "온라인 데이터가 아직 없습니다. 현재 브라우저의 데이터를 최초 온라인 데이터로 등록할까요?",
           )
         ) {
-          await setDoc(mainRef, { ...local, updatedAt: new Date().toISOString() });
+          await saveMain(local);
         }
       }
     } catch (e) {
@@ -71,6 +106,7 @@ async function initializeCloud() {
           "\nFirestore 규칙과 프로젝트 설정을 확인해 주세요.",
       );
     }
+    if (session !== generation) return;
     if (feedbackUnsub) feedbackUnsub();
     feedbackUnsub = onSnapshot(
       collection(db, "feedback"),

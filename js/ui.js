@@ -9,10 +9,7 @@ function esc(s) {
   );
 }
 function switchTab(tab) {
-  // if (tab === "admin" && !window.arenaCloud?.isAdmin()) {
-  //   openModal("loginModal");
-  //   return;
-  // }
+  if (tab === "admin" && !requireAdmin()) return;
   document.querySelectorAll(".section").forEach((x) => x.classList.toggle("active", x.id === tab));
   document
     .querySelectorAll("nav button")
