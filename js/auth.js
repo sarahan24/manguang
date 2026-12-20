@@ -1,9 +1,9 @@
 // 관리자 권한과 로그인 화면
-function authorizeAdmin() {
-  return true;
-}
 function requireAdmin() {
-  return true;
+  if (restoring) {
+    alert("데이터 복원이 진행 중입니다.");
+    return false;
+  }
   if (window.arenaCloud?.isAdmin()) return true;
   alert("관리자 로그인 후 이용할 수 있습니다.");
   openModal("loginModal");
@@ -35,14 +35,16 @@ async function arenaLogin() {
   let email = $("adminEmail").value.trim(),
     password = $("adminPassword").value;
   $("loginError").textContent = "";
-  // try {
-  //   await window.arenaCloud.login(email, password);
-  //   $("adminPassword").value = "";
+  try {
+    if (!window.arenaCloud) throw Error("Firebase 연결을 확인해 주세요.");
+    await window.arenaCloud.login(email, password);
     closeModal("loginModal");
     switchTab("admin");
-  // } catch (e) {
-  //   $("loginError").textContent = "로그인 실패: " + e.message;
-  // }
+  } catch (e) {
+    $("loginError").textContent = "로그인 실패: " + e.message;
+  } finally {
+    $("adminPassword").value = "";
+  }
 }
 async function arenaLogout() {
   try {

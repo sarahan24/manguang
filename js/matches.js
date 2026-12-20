@@ -6,7 +6,9 @@ function openMatch() {
     .join("");
   $("mBlue").innerHTML = opts;
   $("mRed").innerHTML = opts;
-  $("mDate").value = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  $("mDate").value = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
   $("mNote").value = "";
   openModal("matchModal");
 }

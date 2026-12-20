@@ -2,9 +2,4 @@
 document
   .querySelectorAll("nav button")
   .forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
-refreshScores();
-persist();
-renderPlayers();
-renderAdmin();
-renderMatches();
-renderTierListUI();
+window.arenaSetAuthUI(false, "");

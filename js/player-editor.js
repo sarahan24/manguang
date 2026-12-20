@@ -48,6 +48,8 @@ function savePlayer() {
   if (!requireAdmin()) return;
   let name = $("pName").value.trim();
   if (!name) return alert("닉네임을 입력해 주세요.");
+  if ($("pRole").value === $("pSubRole").value)
+    return alert("주 포지션과 부 포지션을 다르게 선택해 주세요.");
   let avatarUrl = $("pAvatarUrl").value.trim();
   if (avatarUrl && !/^https?:\/\//i.test(avatarUrl))
     return alert("프로필 이미지 주소는 http:// 또는 https://로 시작해야 합니다.");
@@ -83,6 +85,9 @@ function savePlayer() {
     tagline: $("pTagline").value.trim(),
     bio: $("pBio").value.trim(),
   });
+  const { champions, style, bio } = p;
+  const primary = ensureRoleData(p)[p.role];
+  Object.assign(primary, { champions, style, bio });
   ensureRoleData(p);
   persist();
   selectedId = p.id;
@@ -94,7 +99,8 @@ function deletePlayer() {
   if (!requireAdmin()) return;
   if (!confirm("이 선수를 삭제할까요?")) return;
   players = players.filter((p) => p.id !== editingId);
-  matches = matches.filter((m) => !m.blue.includes(editingId) && !m.red.includes(editingId));
+  for (const list of tierLists) delete list.entries?.[editingId];
+  chosen.delete(editingId);
   selectedId = players[0]?.id ?? null;
   persist();
   closeModal("playerModal");
