@@ -12,6 +12,41 @@ function renderTeamPool() {
 function toggleChosen(id, v) {
   v ? chosen.add(id) : chosen.delete(id);
 }
+// Keep the greedy split as a starting point, then minimize the average-score gap.
+function refineTeamBalance(list, a, b) {
+  const sizeA = a.length;
+  const sizeB = b.length;
+  // Scoring rounds to one decimal. Work in integer tenths to compare ties exactly.
+  const scores = list.map((p) => Math.round(p.score * 10));
+  const total = scores.reduce((sum, score) => sum + score, 0);
+  const gap = (sumA) => Math.abs(sumA * sizeB - (total - sumA) * sizeA);
+  let bestGap = gap(a.reduce((sum, p) => sum + Math.round(p.score * 10), 0));
+  let best = null;
+  // In equal-size teams, swapping the sides is equivalent. Keep player 0 on A.
+  const selected = sizeA === sizeB ? [0] : [];
+
+  function search(start, remaining, sumA) {
+    if (bestGap === 0) return;
+    if (remaining === 0) {
+      const candidateGap = gap(sumA);
+      if (candidateGap < bestGap) {
+        bestGap = candidateGap;
+        best = new Set(selected);
+      }
+      return;
+    }
+    for (let i = start; i <= list.length - remaining && bestGap !== 0; i++) {
+      selected.push(i);
+      search(i + 1, remaining - 1, sumA + scores[i]);
+      selected.pop();
+    }
+  }
+
+  search(selected.length, sizeA - selected.length, selected.length ? scores[0] : 0);
+  return best
+    ? [list.filter((_, i) => best.has(i)), list.filter((_, i) => !best.has(i))]
+    : [a, b];
+}
 function autoBalance() {
   let list = players.filter((p) => chosen.has(p.id));
   if (list.length < 2) return alert("최소 2명의 참가자를 선택해 주세요.");
@@ -30,6 +65,7 @@ function autoBalance() {
       if (b.length === limit || (a.length < limit && sa <= sb)) a.push(p);
       else b.push(p);
     });
+    [a, b] = refineTeamBalance(list, a, b);
   }
   renderTeams(a, b);
 }
